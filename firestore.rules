@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        request.auth.uid == request.resource.data.adminUID
+      );
+    }
+    
+    // Public read access to greeting document
+    match /greeting/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // Logs collection - admin write, public read (optional, can restrict if needed)
+    match /greeting/logs/{logId} {
+      allow read: if true;
+      allow create: if true; // Allow clients to log playback attempts
+      allow update, delete: if isAdmin();
+    }
+  }
+}
+

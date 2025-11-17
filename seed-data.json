@@ -1,0 +1,155 @@
+{
+  "title": "Happy 21st, Yashika!",
+  "subtitle": "For my Moleey, with all my love",
+  "messages": [
+    {
+      "id": "msg1",
+      "text": "Happy 21st Birthday, my beautiful Moleey! 🎉"
+    },
+    {
+      "id": "msg2",
+      "text": "You light up my world every single day, Kunjiee ✨"
+    },
+    {
+      "id": "msg3",
+      "text": "My little princess, you deserve all the happiness in the world 🌟"
+    },
+    {
+      "id": "msg4",
+      "text": "Yaashieee, you're turning 21 and I'm so proud of you! 🎂"
+    },
+    {
+      "id": "msg5",
+      "text": "Another year of amazing memories with you, Moleey 💕"
+    },
+    {
+      "id": "msg6",
+      "text": "Kunjiee, you make every day special just by being you 🌈"
+    },
+    {
+      "id": "msg7",
+      "text": "My little princess, may all your dreams come true 🦋"
+    },
+    {
+      "id": "msg8",
+      "text": "Yaashieee, you're growing into such an incredible person 🌸"
+    },
+    {
+      "id": "msg9",
+      "text": "Moleey, your smile is my favorite thing in the world 😊"
+    },
+    {
+      "id": "msg10",
+      "text": "Kunjiee, here's to 21 years of being absolutely amazing! 🥂"
+    },
+    {
+      "id": "msg11",
+      "text": "My little princess, you're the best thing that ever happened to me 💖"
+    },
+    {
+      "id": "msg12",
+      "text": "Yaashieee, may your 21st year be filled with joy and adventure 🎈"
+    },
+    {
+      "id": "msg13",
+      "text": "Moleey, you're not just getting older, you're getting better! 🌟"
+    },
+    {
+      "id": "msg14",
+      "text": "Kunjiee, every moment with you is a gift 🎁"
+    },
+    {
+      "id": "msg15",
+      "text": "My little princess, you're beautiful inside and out 💐"
+    },
+    {
+      "id": "msg16",
+      "text": "Yaashieee, here's to another year of amazing adventures together! 🚀"
+    },
+    {
+      "id": "msg17",
+      "text": "Moleey, you make 21 look absolutely stunning! 💫"
+    },
+    {
+      "id": "msg18",
+      "text": "Kunjiee, your kindness and love inspire me every day 🌺"
+    },
+    {
+      "id": "msg19",
+      "text": "My little princess, may your special day be as wonderful as you are 🎊"
+    },
+    {
+      "id": "msg20",
+      "text": "Yaashieee, you're turning 21 and I couldn't be happier! 🎉"
+    },
+    {
+      "id": "msg21",
+      "text": "Moleey, here's to celebrating you today and always! 🎂"
+    },
+    {
+      "id": "msg22",
+      "text": "Kunjiee, you deserve the world and so much more 🌍"
+    },
+    {
+      "id": "msg23",
+      "text": "My little princess, happy 21st birthday! Love you endlessly 💕"
+    },
+    {
+      "id": "msg24",
+      "text": "Yaashieee, may all your birthday wishes come true! ✨"
+    }
+  ],
+  "pinnedMessage": null,
+  "targetTimestamp": 1731878400000,
+  "targetTimezone": "Asia/Kolkata",
+  "timezoneNotes": "Target date is December 21st, 2024 at midnight IST",
+  "images": [],
+  "video": null,
+  "backgroundMusic": [
+    {
+      "id": "bg-placeholder",
+      "url": "https://storage.googleapis.com/YOUR_PROJECT_ID.appspot.com/greeting-media/backgroundMusic/bg-placeholder.mp3",
+      "name": "bg-placeholder.mp3",
+      "size": 12345,
+      "contentType": "audio/mpeg",
+      "uploadedAt": {
+        "_seconds": 1731446400,
+        "_nanoseconds": 0
+      }
+    }
+  ],
+  "backgroundDefaults": {
+    "defaultTrackId": "bg-placeholder",
+    "defaultVolume": 0.5,
+    "loop": true,
+    "autoplay": false
+  },
+  "midnightSound": {
+    "id": "midnight-placeholder",
+    "url": "https://storage.googleapis.com/YOUR_PROJECT_ID.appspot.com/greeting-media/midnightSound/midnight-placeholder.mp3",
+    "name": "midnight-placeholder.mp3",
+    "size": 12345,
+    "contentType": "audio/mpeg",
+    "uploadedAt": {
+      "_seconds": 1731446400,
+      "_nanoseconds": 0
+    }
+  },
+  "midnightEnabled": true,
+  "midnightTimezone": "Asia/Kolkata",
+  "midnightStartDate": 1731446400000,
+  "midnightEndDate": 1731878400000,
+  "allowMissedPlayback": true,
+  "allowAutoPlayOnLargeScreens": false,
+  "theme": {
+    "background": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+    "textColor": "#ffffff"
+  },
+  "reveal": true,
+  "rotationIntervalMs": 60000,
+  "updatedAt": {
+    "_seconds": 1731446400,
+    "_nanoseconds": 0
+  }
+}
+
