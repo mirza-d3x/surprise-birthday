@@ -29,20 +29,30 @@ export function useCountdown(
   });
 
   useEffect(() => {
+    let isMounted = true;
+    
     const updateCountdown = () => {
+      if (!isMounted) return;
+      
       const now = nowFn();
       const target = targetTimestamp;
       const diff = target - now;
 
       if (diff <= 0) {
-        setCountdown({
-          days: 0,
-          hours: 0,
-          minutes: 0,
-          seconds: 0,
-          total: 0,
-          isPast: true,
-        });
+        if (isMounted) {
+          setCountdown((prev) => {
+            // Only update if values changed to prevent infinite loops
+            if (prev.isPast && prev.total === 0) return prev;
+            return {
+              days: 0,
+              hours: 0,
+              minutes: 0,
+              seconds: 0,
+              total: 0,
+              isPast: true,
+            };
+          });
+        }
         return;
       }
 
@@ -51,21 +61,43 @@ export function useCountdown(
       const nowDt = DateTime.fromMillis(now, { zone: timezone });
       const duration = targetDt.diff(nowDt, ['days', 'hours', 'minutes', 'seconds']);
 
-      setCountdown({
+      const newCountdown = {
         days: Math.floor(duration.days),
         hours: Math.floor(duration.hours),
         minutes: Math.floor(duration.minutes),
         seconds: Math.floor(duration.seconds),
         total: diff,
         isPast: false,
-      });
+      };
+
+      if (isMounted) {
+        setCountdown((prev) => {
+          // Only update if values actually changed
+          if (
+            prev.days === newCountdown.days &&
+            prev.hours === newCountdown.hours &&
+            prev.minutes === newCountdown.minutes &&
+            prev.seconds === newCountdown.seconds &&
+            prev.isPast === newCountdown.isPast
+          ) {
+            return prev;
+          }
+          return newCountdown;
+        });
+      }
     };
 
+    // Initial update
     updateCountdown();
+    
+    // Update every second
     const interval = setInterval(updateCountdown, 1000);
 
-    return () => clearInterval(interval);
-  }, [targetTimestamp, timezone, nowFn]);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [targetTimestamp, timezone, nowFn]); // Include nowFn in dependencies to ensure updates
 
   return countdown;
 }

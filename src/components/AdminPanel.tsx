@@ -1,12 +1,76 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { doc, onSnapshot, updateDoc, Timestamp } from 'firebase/firestore';
+import { DateTime } from 'luxon';
 import { db } from '../config/firebase';
 import { GreetingData, BackgroundMusicTrack, MidnightSound } from '../types';
 import { uploadFile, UploadProgress } from '../utils/storage';
 import { useServerTimeSync } from '../hooks/useServerTimeSync';
 import { AudioPlayer } from './AudioPlayer';
 import { MidnightSoundController } from './MidnightSoundController';
-import { DateTime } from 'luxon';
+import { VisitorLogs } from './VisitorLogs';
+import { WishesManager } from './WishesManager';
+import { UnlockAttempts } from './UnlockAttempts';
+
+// Helper functions to convert between Unix timestamp (ms) and datetime-local format
+// Note: datetime-local input works in the browser's local timezone, but we want to
+// interpret the selected time as being in the target timezone
+function timestampToDatetimeLocal(timestamp: number, timezone: string): string {
+  if (!timestamp) return '';
+  try {
+    // Get the time in the target timezone
+    const dt = DateTime.fromMillis(timestamp, { zone: timezone });
+    // Convert to local timezone for display in the input
+    // The input will show this time in the user's local timezone
+    const localDt = dt.toLocal();
+    return localDt.toFormat("yyyy-MM-dd'T'HH:mm");
+  } catch (error) {
+    console.error('Error converting timestamp to datetime-local:', error);
+    return '';
+  }
+}
+
+function datetimeLocalToTimestamp(datetimeLocal: string, timezone: string): number | undefined {
+  if (!datetimeLocal) return undefined;
+  try {
+    // The datetime-local input gives us a value in the user's local timezone
+    // We need to interpret this as the same wall-clock time in the target timezone
+    // Example: User selects "2025-11-20T20:00" in their browser (EST)
+    // We want this to mean "2025-11-20 20:00" in the target timezone (e.g., IST)
+    const localDt = DateTime.fromISO(datetimeLocal, { zone: 'local' });
+    if (!localDt.isValid) {
+      console.error('Invalid datetime-local value:', datetimeLocal);
+      return undefined;
+    }
+    // Create a DateTime in the target timezone with the same year, month, day, hour, minute
+    const targetDt = DateTime.fromObject(
+      {
+        year: localDt.year,
+        month: localDt.month,
+        day: localDt.day,
+        hour: localDt.hour,
+        minute: localDt.minute,
+        second: 0,
+        millisecond: 0,
+      },
+      { zone: timezone }
+    );
+    if (!targetDt.isValid) {
+      console.error('Invalid timezone or date:', timezone, datetimeLocal);
+      return undefined;
+    }
+    const timestamp = targetDt.toMillis();
+    console.log('Converted datetime-local to timestamp:', {
+      input: datetimeLocal,
+      timezone,
+      timestamp,
+      targetDt: targetDt.toISO(),
+    });
+    return timestamp;
+  } catch (error) {
+    console.error('Error converting datetime-local to timestamp:', error);
+    return undefined;
+  }
+}
 
 /**
  * AdminPanel component for live editing of greeting content
@@ -16,7 +80,8 @@ export function AdminPanel() {
   const [data, setData] = useState<GreetingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<Record<string, UploadProgress>>({});
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [_uploadProgress, setUploadProgress] = useState<Record<string, UploadProgress>>({});
   const nowFn = useServerTimeSync();
 
   // Debounce timer for writes
@@ -58,13 +123,23 @@ export function AdminPanel() {
       debounceTimerRef.current = setTimeout(async () => {
         try {
           setSaving(true);
-          await updateDoc(doc(db, 'greeting', 'main'), {
+          console.log('Saving to Firestore:', updates);
+          const updatePayload = {
             ...updates,
             updatedAt: Timestamp.now(),
+          };
+          // Remove undefined values to avoid Firestore errors
+          Object.keys(updatePayload).forEach(key => {
+            if (updatePayload[key as keyof typeof updatePayload] === undefined) {
+              delete updatePayload[key as keyof typeof updatePayload];
+            }
           });
+          await updateDoc(doc(db, 'greeting', 'main'), updatePayload);
+          console.log('Successfully saved to Firestore:', updatePayload);
+          setLastSaved(new Date());
         } catch (error) {
           console.error('Error updating data:', error);
-          alert('Failed to save changes. Please try again.');
+          alert(`Failed to save changes: ${error instanceof Error ? error.message : 'Unknown error'}. Please check the console for details.`);
         } finally {
           setSaving(false);
         }
@@ -76,7 +151,7 @@ export function AdminPanel() {
   // Handle file upload
   const handleFileUpload = async (
     file: File,
-    type: 'image' | 'video' | 'backgroundMusic' | 'midnightSound'
+    type: 'image' | 'video' | 'backgroundMusic' | 'midnightSound' | 'unlockImage'
   ) => {
     if (!data) return;
 
@@ -128,6 +203,14 @@ export function AdminPanel() {
         updateData({
           midnightSound: newSound,
         });
+      } else if (type === 'unlockImage') {
+        const newImage = {
+          ...result,
+          uploadedAt: Timestamp.now(),
+        };
+        updateData({
+          unlockImages: [...(data.unlockImages || []), newImage],
+        });
       }
 
       // Clear upload progress after a delay
@@ -155,7 +238,7 @@ export function AdminPanel() {
 
     if (type === 'image') {
       updateData({
-        images: data.images.filter((img, idx) => idx.toString() !== id),
+        images: data.images.filter((_img, idx) => idx.toString() !== id),
       });
     } else if (type === 'backgroundMusic') {
       updateData({
@@ -188,6 +271,11 @@ export function AdminPanel() {
           {saving && (
             <div className="mb-4 p-2 bg-yellow-100 text-yellow-800 rounded">
               Saving changes...
+            </div>
+          )}
+          {!saving && lastSaved && (
+            <div className="mb-4 p-2 bg-green-100 text-green-800 rounded text-sm">
+              ✓ All changes saved at {lastSaved.toLocaleTimeString()}. The visitor page will update automatically within 1-2 seconds.
             </div>
           )}
 
@@ -274,13 +362,27 @@ export function AdminPanel() {
             <h2 className="text-2xl font-semibold mb-4">Target Date</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Target Timestamp (Unix MS)</label>
+                <label className="block text-sm font-medium mb-1">Target Date & Time</label>
                 <input
-                  type="number"
-                  value={data.targetTimestamp}
-                  onChange={(e) => updateData({ targetTimestamp: parseInt(e.target.value) })}
-                  className="w-full px-4 py-2 border rounded-lg"
+                  type="datetime-local"
+                  value={timestampToDatetimeLocal(data.targetTimestamp, data.targetTimezone)}
+                  onChange={(e) => {
+                    const timestamp = datetimeLocalToTimestamp(e.target.value, data.targetTimezone);
+                    if (timestamp !== undefined && !isNaN(timestamp)) {
+                      console.log('Updating targetTimestamp:', timestamp);
+                      updateData({ targetTimestamp: timestamp });
+                    } else {
+                      console.warn('Invalid timestamp conversion, not updating');
+                    }
+                  }}
+                  className="w-full px-4 py-2 border rounded-lg text-base"
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  Current: {DateTime.fromMillis(data.targetTimestamp, { zone: data.targetTimezone }).toLocaleString(DateTime.DATETIME_MED)} ({data.targetTimezone})
+                </p>
+                <p className="text-xs text-blue-600 mt-1">
+                  💡 Select the date/time as if it were in the target timezone. The system will convert it correctly.
+                </p>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Timezone (IANA)</label>
@@ -291,7 +393,140 @@ export function AdminPanel() {
                   className="w-full px-4 py-2 border rounded-lg"
                   placeholder="Asia/Kolkata"
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  Common timezones: Asia/Kolkata, America/New_York, Europe/London, Asia/Tokyo
+                </p>
               </div>
+            </div>
+          </section>
+
+          {/* Unlock Gift Time */}
+          <section className="mb-8">
+            <h2 className="text-2xl font-semibold mb-4">Unlock Gift Time</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Unlock Date & Time</label>
+                <input
+                  type="datetime-local"
+                  value={data.unlockTimestamp && data.unlockTimezone ? timestampToDatetimeLocal(data.unlockTimestamp, data.unlockTimezone) : ''}
+                  onChange={(e) => {
+                    if (!data.unlockTimezone) {
+                      alert('Please set the timezone first');
+                      return;
+                    }
+                    const timestamp = datetimeLocalToTimestamp(e.target.value, data.unlockTimezone);
+                    if (timestamp !== undefined && !isNaN(timestamp)) {
+                      console.log('Updating unlockTimestamp:', timestamp);
+                      updateData({ unlockTimestamp: timestamp });
+                    } else if (e.target.value === '') {
+                      // Allow clearing the value
+                      updateData({ unlockTimestamp: undefined });
+                    } else {
+                      console.warn('Invalid timestamp conversion, not updating');
+                    }
+                  }}
+                  className="w-full px-4 py-2 border rounded-lg text-base"
+                  disabled={!data.unlockTimezone}
+                />
+                {data.unlockTimestamp && data.unlockTimezone && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Current: {DateTime.fromMillis(data.unlockTimestamp, { zone: data.unlockTimezone }).toLocaleString(DateTime.DATETIME_MED)} ({data.unlockTimezone})
+                  </p>
+                )}
+                {data.unlockTimezone && (
+                  <p className="text-xs text-blue-600 mt-1">
+                    💡 Select the date/time as if it were in {data.unlockTimezone}. The system will convert it correctly.
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Unlock Timezone (IANA)</label>
+                <input
+                  type="text"
+                  value={data.unlockTimezone || ''}
+                  onChange={(e) => updateData({ unlockTimezone: e.target.value || undefined })}
+                  className="w-full px-4 py-2 border rounded-lg"
+                  placeholder="Asia/Kolkata"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Common timezones: Asia/Kolkata, America/New_York, Europe/London, Asia/Tokyo
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Correct PIN Setup */}
+          <section className="mb-8">
+            <h2 className="text-2xl font-semibold mb-4">Correct PIN Setup</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Correct PIN (6 digits)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={data.correctPIN || ''}
+                  onChange={(e) => {
+                    // Only allow numeric input, max 6 digits
+                    const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                    updateData({ correctPIN: value || undefined });
+                  }}
+                  placeholder="000000"
+                  className="w-full px-4 py-2 border rounded-lg font-mono text-center text-xl tracking-widest"
+                  maxLength={6}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Set the correct 6-digit PIN. Leave empty if not set yet. All PIN attempts will be logged and compared against this.
+                </p>
+                {data.correctPIN && data.correctPIN.length === 6 && (
+                  <p className="text-xs text-green-600 mt-1">
+                    ✓ Correct PIN is set: {data.correctPIN}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Unlock Gift Images */}
+          <section className="mb-8">
+            <h2 className="text-2xl font-semibold mb-4">Unlock Gift Images</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Upload Unlock Gift Images</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []);
+                    files.forEach((file) => {
+                      handleFileUpload(file, 'unlockImage');
+                    });
+                  }}
+                  className="w-full px-4 py-2 border rounded-lg"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Upload multiple images to display when the gift is unlocked. Images will be shown in a slidable carousel.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                {(data.unlockImages || []).map((image, idx) => (
+                  <div key={idx} className="relative">
+                    <img src={image.url} alt={image.name} className="w-full h-32 object-cover rounded" />
+                    <button
+                      onClick={() => {
+                        const newImages = (data.unlockImages || []).filter((_, i) => i !== idx);
+                        updateData({ unlockImages: newImages.length > 0 ? newImages : undefined });
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {(!data.unlockImages || data.unlockImages.length === 0) && (
+                <p className="text-sm text-gray-500 mt-2">No unlock gift images uploaded yet</p>
+              )}
             </div>
           </section>
 
@@ -384,7 +619,10 @@ export function AdminPanel() {
                         })
                       }
                     />
-                    Autoplay
+                    <span className="font-semibold">Autoplay on Visitor Page</span>
+                    <span className="text-xs text-gray-500">
+                      (Music will play automatically when visitors open the page)
+                    </span>
                   </label>
                 </div>
               </div>
@@ -403,7 +641,13 @@ export function AdminPanel() {
               </div>
               {data.backgroundMusic.length > 0 && (
                 <div className="mt-4">
-                  <AudioPlayer tracks={data.backgroundMusic} defaults={data.backgroundDefaults} />
+                  <p className="text-sm text-gray-600 mb-2">
+                    Preview (controls affect visitor page, not admin panel):
+                  </p>
+                  <AudioPlayer 
+                    tracks={data.backgroundMusic} 
+                    defaults={{ ...data.backgroundDefaults, autoplay: false }} 
+                  />
                 </div>
               )}
             </div>
@@ -445,24 +689,53 @@ export function AdminPanel() {
                     className="w-full px-4 py-2 border rounded-lg"
                     placeholder="Asia/Kolkata"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Common timezones: Asia/Kolkata, America/New_York, Europe/London, Asia/Tokyo
+                  </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Start Date (Unix MS)</label>
+                  <label className="block text-sm font-medium mb-1">Start Date & Time</label>
                   <input
-                    type="number"
-                    value={data.midnightStartDate}
-                    onChange={(e) => updateData({ midnightStartDate: parseInt(e.target.value) })}
-                    className="w-full px-4 py-2 border rounded-lg"
+                    type="datetime-local"
+                    value={timestampToDatetimeLocal(data.midnightStartDate, data.midnightTimezone)}
+                    onChange={(e) => {
+                      const timestamp = datetimeLocalToTimestamp(e.target.value, data.midnightTimezone);
+                      if (timestamp !== undefined && !isNaN(timestamp)) {
+                        console.log('Updating midnightStartDate:', timestamp);
+                        updateData({ midnightStartDate: timestamp });
+                      } else {
+                        console.warn('Invalid timestamp conversion, not updating');
+                      }
+                    }}
+                    className="w-full px-4 py-2 border rounded-lg text-base"
                   />
+                  {data.midnightStartDate && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {DateTime.fromMillis(data.midnightStartDate, { zone: data.midnightTimezone }).toLocaleString(DateTime.DATETIME_MED)} ({data.midnightTimezone})
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">End Date (Unix MS)</label>
+                  <label className="block text-sm font-medium mb-1">End Date & Time</label>
                   <input
-                    type="number"
-                    value={data.midnightEndDate}
-                    onChange={(e) => updateData({ midnightEndDate: parseInt(e.target.value) })}
-                    className="w-full px-4 py-2 border rounded-lg"
+                    type="datetime-local"
+                    value={timestampToDatetimeLocal(data.midnightEndDate, data.midnightTimezone)}
+                    onChange={(e) => {
+                      const timestamp = datetimeLocalToTimestamp(e.target.value, data.midnightTimezone);
+                      if (timestamp !== undefined && !isNaN(timestamp)) {
+                        console.log('Updating midnightEndDate:', timestamp);
+                        updateData({ midnightEndDate: timestamp });
+                      } else {
+                        console.warn('Invalid timestamp conversion, not updating');
+                      }
+                    }}
+                    className="w-full px-4 py-2 border rounded-lg text-base"
                   />
+                  {data.midnightEndDate && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {DateTime.fromMillis(data.midnightEndDate, { zone: data.midnightTimezone }).toLocaleString(DateTime.DATETIME_MED)} ({data.midnightTimezone})
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="flex items-center gap-2">
@@ -507,7 +780,18 @@ export function AdminPanel() {
 
           {/* Images */}
           <section className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4">Images</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-2xl font-semibold">Images</h2>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={data.imagesEnabled ?? true}
+                  onChange={(e) => updateData({ imagesEnabled: e.target.checked })}
+                  className="w-5 h-5"
+                />
+                <span className="text-sm font-medium">Show Images on Visitor Page</span>
+              </label>
+            </div>
             <div>
               <label className="block text-sm font-medium mb-1">Upload Image</label>
               <input
@@ -521,9 +805,9 @@ export function AdminPanel() {
               />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-              {data.images.map((img, idx) => (
+              {data.images.map((image, idx) => (
                 <div key={idx} className="relative">
-                  <img src={img.url} alt={img.name} className="w-full h-32 object-cover rounded" />
+                  <img src={image.url} alt={image.name} className="w-full h-32 object-cover rounded" />
                   <button
                     onClick={() => handleDelete('image', idx.toString())}
                     className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
@@ -533,11 +817,26 @@ export function AdminPanel() {
                 </div>
               ))}
             </div>
+            {data.images.length === 0 && (
+              <p className="text-sm text-gray-500 mt-2">No images uploaded yet</p>
+            )}
           </section>
 
           {/* Video */}
           <section className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4">Video</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-2xl font-semibold">Video</h2>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={data.videoEnabled ?? true}
+                  onChange={(e) => updateData({ videoEnabled: e.target.checked })}
+                  className="w-5 h-5"
+                  disabled={!data.video}
+                />
+                <span className="text-sm font-medium">Show Video on Visitor Page</span>
+              </label>
+            </div>
             <div>
               <label className="block text-sm font-medium mb-1">Upload Video</label>
               <input
@@ -553,13 +852,18 @@ export function AdminPanel() {
             {data.video && (
               <div className="mt-4">
                 <video src={data.video.url} controls className="w-full max-w-2xl rounded" />
-                <button
-                  onClick={() => updateData({ video: null })}
-                  className="mt-2 px-4 py-2 bg-red-500 text-white rounded-lg"
-                >
-                  Remove Video
-                </button>
+                <div className="flex gap-2 mt-2">
+                  <button
+                    onClick={() => updateData({ video: null, videoEnabled: false })}
+                    className="px-4 py-2 bg-red-500 text-white rounded-lg"
+                  >
+                    Remove Video
+                  </button>
+                </div>
               </div>
+            )}
+            {!data.video && (
+              <p className="text-sm text-gray-500 mt-2">No video uploaded yet</p>
             )}
           </section>
 
@@ -613,7 +917,34 @@ export function AdminPanel() {
                   Reveal (show confetti)
                 </label>
               </div>
+              <div>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={data.wishesEnabled ?? false}
+                    onChange={(e) => updateData({ wishesEnabled: e.target.checked })}
+                  />
+                  Enable Wishes (allow visitors to leave wishes)
+                </label>
+              </div>
             </div>
+          </section>
+
+          {/* Wishes Management */}
+          {data.wishesEnabled && (
+            <section className="mb-8">
+              <WishesManager />
+            </section>
+          )}
+
+          {/* Visitor Logs */}
+          <section className="mb-8">
+            <VisitorLogs />
+          </section>
+
+          {/* Unlock Passcode Attempts */}
+          <section className="mb-8">
+            <UnlockAttempts />
           </section>
         </div>
       </div>

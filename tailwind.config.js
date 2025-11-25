@@ -7,7 +7,9 @@ export default {
   theme: {
     extend: {
       screens: {
+        'xs': '375px', // Extra small devices
         'tv': '1920px', // Smart TV breakpoint
+        '4xl': '2560px', // Large Smart TV / 4K displays
       },
     },
   },

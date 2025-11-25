@@ -4,113 +4,239 @@
   "messages": [
     {
       "id": "msg1",
-      "text": "Happy 21st Birthday, my beautiful Moleey! 🎉"
+      "text": "Happy birthday Yaaash, you walked into my life and every dull shade learned how to glow."
     },
     {
       "id": "msg2",
-      "text": "You light up my world every single day, Kunjiee ✨"
+      "text": "Moleeey, you turned my ordinary days into something worth remembering."
     },
     {
       "id": "msg3",
-      "text": "My little princess, you deserve all the happiness in the world 🌟"
+      "text": "Kunjieee, your smile is the color my world was missing."
     },
     {
       "id": "msg4",
-      "text": "Yaashieee, you're turning 21 and I'm so proud of you! 🎂"
+      "text": "Yashika, you are the chapter that made my story brighter."
     },
     {
       "id": "msg5",
-      "text": "Another year of amazing memories with you, Moleey 💕"
+      "text": "Wishing the person who painted my life with colors a beautiful birthday."
     },
     {
       "id": "msg6",
-      "text": "Kunjiee, you make every day special just by being you 🌈"
+      "text": "The world was grey until you arrived and made it shine."
     },
     {
       "id": "msg7",
-      "text": "My little princess, may all your dreams come true 🦋"
+      "text": "To the sister who turned silence into comfort, happy birthday."
     },
     {
       "id": "msg8",
-      "text": "Yaashieee, you're growing into such an incredible person 🌸"
+      "text": "Your presence is a festival of colors in my life. Happy birthday Yashieeeee."
     },
     {
       "id": "msg9",
-      "text": "Moleey, your smile is my favorite thing in the world 😊"
+      "text": "What was once quiet became meaningful when you stepped in."
     },
     {
       "id": "msg10",
-      "text": "Kunjiee, here's to 21 years of being absolutely amazing! 🥂"
+      "text": "Your friendship is the color my heart did not know it needed."
     },
     {
       "id": "msg11",
-      "text": "My little princess, you're the best thing that ever happened to me 💖"
+      "text": "You came like sunrise, turning the night inside me into gold."
     },
     {
       "id": "msg12",
-      "text": "Yaashieee, may your 21st year be filled with joy and adventure 🎈"
+      "text": "Every year you shine brighter, and I am grateful to witness it."
     },
     {
       "id": "msg13",
-      "text": "Moleey, you're not just getting older, you're getting better! 🌟"
+      "text": "Your kindness rewrote my days into poetry."
     },
     {
       "id": "msg14",
-      "text": "Kunjiee, every moment with you is a gift 🎁"
+      "text": "Happy birthday to the one who turned my storms into skies."
     },
     {
       "id": "msg15",
-      "text": "My little princess, you're beautiful inside and out 💐"
+      "text": "Your soul carries a light that never fades."
     },
     {
       "id": "msg16",
-      "text": "Yaashieee, here's to another year of amazing adventures together! 🚀"
+      "text": "If life is a canvas, you are the color that completes it."
     },
     {
       "id": "msg17",
-      "text": "Moleey, you make 21 look absolutely stunning! 💫"
+      "text": "The world did not change. You changed the way I see it."
     },
     {
       "id": "msg18",
-      "text": "Kunjiee, your kindness and love inspire me every day 🌺"
+      "text": "Some people bring warmth. You brought a whole season."
     },
     {
       "id": "msg19",
-      "text": "My little princess, may your special day be as wonderful as you are 🎊"
+      "text": "Thank you for painting my life with hope again."
     },
     {
       "id": "msg20",
-      "text": "Yaashieee, you're turning 21 and I couldn't be happier! 🎉"
+      "text": "Your presence is the calm I never knew I needed."
     },
     {
       "id": "msg21",
-      "text": "Moleey, here's to celebrating you today and always! 🎂"
+      "text": "Happy birthday to my unexpected blessing."
     },
     {
       "id": "msg22",
-      "text": "Kunjiee, you deserve the world and so much more 🌍"
+      "text": "You turned everything brighter without trying."
     },
     {
       "id": "msg23",
-      "text": "My little princess, happy 21st birthday! Love you endlessly 💕"
+      "text": "Forever grateful that our paths crossed."
     },
     {
       "id": "msg24",
-      "text": "Yaashieee, may all your birthday wishes come true! ✨"
+      "text": "Happy birthday to the color in my grayscale story."
+    },
+    {
+      "id": "msg25",
+      "text": "Yashika, you are a gentle miracle."
+    },
+    {
+      "id": "msg26",
+      "text": "May your year shine like your heart."
+    },
+    {
+      "id": "msg27",
+      "text": "Your joy feels like home."
+    },
+    {
+      "id": "msg28",
+      "text": "You arrived and my world listened."
+    },
+    {
+      "id": "msg29",
+      "text": "Happy birthday, my constant light."
+    },
+    {
+      "id": "msg30",
+      "text": "Cheers to the soul who never stops glowing."
+    },
+    {
+      "id": "msg31",
+      "text": "You are not just a friend. You are the sister my heart chose."
+    },
+    {
+      "id": "msg32",
+      "text": "Happy birthday to the one who never lets my world fall apart."
+    },
+    {
+      "id": "msg33",
+      "text": "Our bond is the most colorful chapter in my life."
+    },
+    {
+      "id": "msg34",
+      "text": "Sisters by heart are born in moments like ours."
+    },
+    {
+      "id": "msg35",
+      "text": "To the one who understands the silence behind my words."
+    },
+    {
+      "id": "msg36",
+      "text": "Thank you for standing where others walked away."
+    },
+    {
+      "id": "msg37",
+      "text": "Your presence is a comfort that no distance can change."
+    },
+    {
+      "id": "msg38",
+      "text": "You made my life softer, louder, brighter, better."
+    },
+    {
+      "id": "msg39",
+      "text": "Happy birthday to the one who feels like family."
+    },
+    {
+      "id": "msg40",
+      "text": "The world feels safer with you in it."
+    },
+    {
+      "id": "msg41",
+      "text": "When you entered my life, the colors followed."
+    },
+    {
+      "id": "msg42",
+      "text": "Your laughter paints joy where sadness used to live."
+    },
+    {
+      "id": "msg43",
+      "text": "Your friendship is a lantern in my darkest night."
+    },
+    {
+      "id": "msg44",
+      "text": "In the pages of my life, your chapter is golden."
+    },
+    {
+      "id": "msg45",
+      "text": "Your presence turns ordinary moments into memories."
+    },
+    {
+      "id": "msg46",
+      "text": "Happy birthday to the heart that colors mine."
+    },
+    {
+      "id": "msg47",
+      "text": "Because of you, the world feels lighter."
+    },
+    {
+      "id": "msg48",
+      "text": "You stepped in quietly, and everything changed loudly."
+    },
+    {
+      "id": "msg49",
+      "text": "Your kindness is the color palette my life was waiting for."
+    },
+    {
+      "id": "msg50",
+      "text": "You are the warmth in my cold days, the color in my dull skies."
+    },
+    {
+      "id": "msg51",
+      "text": "Happy birthday Moleeey, you are the spark that shifted my world into color."
+    },
+    {
+      "id": "msg52",
+      "text": "Kunjieee, you light up every room you enter."
+    },
+    {
+      "id": "msg53",
+      "text": "Yashieeeee, your smile gives my day a new shade."
+    },
+    {
+      "id": "msg54",
+      "text": "To my Yaaash, thank you for being the brightest color in my grey days."
+    },
+    {
+      "id": "msg55",
+      "text": "Yashika, your heart has the kind of glow no sunrise can match."
     }
   ],
   "pinnedMessage": null,
-  "targetTimestamp": 1731878400000,
+  "targetTimestamp": 1763663400000,
   "targetTimezone": "Asia/Kolkata",
-  "timezoneNotes": "Target date is December 21st, 2024 at midnight IST",
+  "timezoneNotes": "Target date is November 21st, 2025 at midnight IST",
   "images": [],
+  "imagesEnabled": true,
   "video": null,
+  "videoEnabled": true,
   "backgroundMusic": [
     {
-      "id": "bg-placeholder",
-      "url": "https://storage.googleapis.com/YOUR_PROJECT_ID.appspot.com/greeting-media/backgroundMusic/bg-placeholder.mp3",
-      "name": "bg-placeholder.mp3",
-      "size": 12345,
+      "id": "happy-birthday-piano",
+      "url": "/music/happy-birthday-piano.mp3",
+      "name": "Happy Birthday Piano",
+      "size": 1409280,
       "contentType": "audio/mpeg",
       "uploadedAt": {
         "_seconds": 1731446400,
@@ -119,10 +245,10 @@
     }
   ],
   "backgroundDefaults": {
-    "defaultTrackId": "bg-placeholder",
+    "defaultTrackId": "happy-birthday-piano",
     "defaultVolume": 0.5,
     "loop": true,
-    "autoplay": false
+    "autoplay": true
   },
   "midnightSound": {
     "id": "midnight-placeholder",
@@ -142,14 +268,16 @@
   "allowMissedPlayback": true,
   "allowAutoPlayOnLargeScreens": false,
   "theme": {
-    "background": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+    "background": "linear-gradient(135deg, #ff69b4 0%, #ff1493 50%, #4169e1 100%)",
     "textColor": "#ffffff"
   },
   "reveal": true,
   "rotationIntervalMs": 60000,
+  "wishesEnabled": false,
+  "unlockTimestamp": 1763649000000,
+  "unlockTimezone": "Asia/Kolkata",
   "updatedAt": {
     "_seconds": 1731446400,
     "_nanoseconds": 0
   }
 }
-

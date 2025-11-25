@@ -2,10 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Helper function to check if user is admin
+    // Supports custom claims OR specific admin UIDs
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.admin == true ||
-        request.auth.uid == request.resource.data.adminUID
+        // Add your admin UID here (get from Firebase Console > Authentication > Users)
+        // Replace 'YOUR_ADMIN_UID_HERE' with your actual user UID
+        request.auth.uid == 'G0VvPGdTUET7XeVD3PxoDVsXnT13'
       );
     }
     
@@ -18,9 +21,34 @@ service cloud.firestore {
     // Logs collection - admin write, public read (optional, can restrict if needed)
     match /greeting/logs/{logId} {
       allow read: if true;
-      allow create: if true; // Allow clients to log playback attempts
+      allow create: if true; // Allow clients to log playback attempts and errors
       allow update, delete: if isAdmin();
+    }
+    
+    // Visitor logs - public can create (for tracking), admin can read
+    match /greeting/visitors/logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if true; // Anyone can log a visit (privacy-friendly)
+      allow update, delete: if isAdmin();
+    }
+    
+    // Wishes - public can create, admin can read and delete
+    match /greeting/wishes/messages/{messageId} {
+      allow read: if true; // Public can read approved wishes
+      allow create: if true; // Anyone can submit a wish
+      allow update, delete: if isAdmin();
+    }
+    
+    // Unlock gift passcode attempts
+    match /greeting/unlock/attempts/{attemptId} {
+      allow read: if isAdmin() || request.auth != null;
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+    
+    // Temporary collection for server time sync (public write/delete)
+    match /_temp_time_sync/{document} {
+      allow read, write, delete: if true;
     }
   }
 }
-

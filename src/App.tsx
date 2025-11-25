@@ -8,6 +8,7 @@ import { GreetingData } from './types';
 import { PublicView } from './components/PublicView';
 import { AdminPanel } from './components/AdminPanel';
 import { Login } from './components/Login';
+import { logError } from './utils/visitorTracking';
 
 /**
  * Main App component with routing and authentication
@@ -45,10 +46,41 @@ function App() {
       },
       (error) => {
         console.error('Error loading greeting data:', error);
+        logError(error, 'App:loadGreetingData').catch(() => {});
       }
     );
 
     return unsubscribe;
+  }, []);
+
+  // Global error handler
+  useEffect(() => {
+    const handleError = (event: ErrorEvent) => {
+      logError(
+        event.error || new Error(event.message),
+        'GlobalErrorHandler',
+        {
+          filename: event.filename,
+          lineno: event.lineno,
+          colno: event.colno,
+        }
+      ).catch(() => {});
+    };
+
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      logError(
+        event.reason instanceof Error ? event.reason : new Error(String(event.reason)),
+        'UnhandledPromiseRejection'
+      ).catch(() => {});
+    };
+
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+
+    return () => {
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    };
   }, []);
 
   if (loading) {

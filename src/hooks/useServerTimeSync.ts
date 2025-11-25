@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { serverTimestamp } from 'firebase/firestore';
 import { db } from '../config/firebase';
 
@@ -11,7 +11,6 @@ import { db } from '../config/firebase';
  * offset to all future time calculations.
  */
 export function useServerTimeSync(): () => number {
-  const [serverOffset, setServerOffset] = useState<number>(0);
   const offsetRef = useRef<number>(0);
   const lastSyncRef = useRef<number>(Date.now());
 
@@ -43,7 +42,6 @@ export function useServerTimeSync(): () => number {
           
           if (mounted) {
             offsetRef.current = offset;
-            setServerOffset(offset);
             lastSyncRef.current = Date.now();
           }
         }
@@ -52,7 +50,6 @@ export function useServerTimeSync(): () => number {
         // Fallback to client time if sync fails
         if (mounted) {
           offsetRef.current = 0;
-          setServerOffset(0);
         }
       }
     };

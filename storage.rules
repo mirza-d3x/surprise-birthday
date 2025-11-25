@@ -2,10 +2,13 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     // Helper function to check if user is admin
+    // Supports custom claims OR specific admin UIDs
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.admin == true ||
-        request.auth.uid == resource.metadata.adminUID
+        // Add your admin UID here (get from Firebase Console > Authentication > Users)
+        // Replace with your actual user UID
+        request.auth.uid == 'G0VvPGdTUET7XeVD3PxoDVsXnT13'
       );
     }
     

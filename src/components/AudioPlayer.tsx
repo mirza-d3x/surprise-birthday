@@ -19,6 +19,7 @@ export function AudioPlayer({ tracks, defaults, onTrackChange, className = '' }:
   const [isMuted, setIsMuted] = useState(true); // Start muted for autoplay compliance
   const [hasUserInteracted, setHasUserInteracted] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -51,12 +52,22 @@ export function AudioPlayer({ tracks, defaults, onTrackChange, className = '' }:
   // Set up audio element
   useEffect(() => {
     const currentTrack = tracks[currentTrackIndex];
-    if (!currentTrack) return;
+    if (!currentTrack || !currentTrack.url) return;
 
     // Clean up previous audio
     if (audioRef.current) {
       audioRef.current.pause();
+      audioRef.current.removeEventListener('play', () => {});
+      audioRef.current.removeEventListener('pause', () => {});
+      audioRef.current.removeEventListener('ended', () => {});
+      audioRef.current.removeEventListener('error', () => {});
       audioRef.current = null;
+    }
+
+    // Validate URL
+    if (!currentTrack.url || currentTrack.url.trim() === '') {
+      console.warn('Audio track has no URL:', currentTrack);
+      return;
     }
 
     const audio = new Audio(currentTrack.url);
@@ -65,33 +76,95 @@ export function AudioPlayer({ tracks, defaults, onTrackChange, className = '' }:
     // Configure audio
     audio.volume = isMuted ? 0 : volume;
     audio.loop = defaults.loop ?? true;
-    audio.playsInline = true;
+    (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
 
-    // Handle autoplay
-    if (defaults.autoplay && hasUserInteracted) {
-      audio.play().catch(() => {
+    // Event handlers
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+    const handleEnded = () => {
+      if (!defaults.loop && currentTrackIndex < tracks.length - 1) {
+        setCurrentTrackIndex(currentTrackIndex + 1);
+      }
+    };
+    const handleError = (e: Event) => {
+      console.error('Audio error:', e, 'URL:', currentTrack.url);
+      setAutoplayBlocked(true);
+      setIsPlaying(false);
+    };
+
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('pause', handlePause);
+    audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('error', handleError);
+
+    // Handle autoplay - try muted first, then unmute after user interaction
+    if (defaults.autoplay && !isInitialized) {
+      setIsInitialized(true);
+      // Start muted for autoplay compliance
+      audio.muted = true;
+      
+      // Try to play muted (usually allowed by browsers)
+      audio.play()
+        .then(() => {
+          setIsPlaying(true);
+          // Once playing, wait for user interaction to unmute
+          const unmuteOnInteraction = () => {
+            setHasUserInteracted(true);
+            if (audioRef.current) {
+              audioRef.current.muted = false;
+              setIsMuted(false);
+            }
+            document.removeEventListener('click', unmuteOnInteraction);
+            document.removeEventListener('touchstart', unmuteOnInteraction);
+            document.removeEventListener('keydown', unmuteOnInteraction);
+          };
+          document.addEventListener('click', unmuteOnInteraction, { once: true });
+          document.addEventListener('touchstart', unmuteOnInteraction, { once: true });
+          document.addEventListener('keydown', unmuteOnInteraction, { once: true });
+        })
+        .catch((error) => {
+          console.warn('Autoplay blocked, will play after user interaction:', error);
+          setAutoplayBlocked(true);
+          // Set up to play on first user interaction
+          const playOnInteraction = () => {
+            setHasUserInteracted(true);
+            if (audioRef.current) {
+              audioRef.current.muted = false;
+              setIsMuted(false);
+              audioRef.current.play()
+                .then(() => setIsPlaying(true))
+                .catch(console.error);
+            }
+            document.removeEventListener('click', playOnInteraction);
+            document.removeEventListener('touchstart', playOnInteraction);
+            document.removeEventListener('keydown', playOnInteraction);
+          };
+          document.addEventListener('click', playOnInteraction, { once: true });
+          document.addEventListener('touchstart', playOnInteraction, { once: true });
+          document.addEventListener('keydown', playOnInteraction, { once: true });
+        });
+    } else if (hasUserInteracted && !isPlaying) {
+      // If autoplay is disabled but user has interacted, play
+      audio.muted = false;
+      setIsMuted(false);
+      audio.play().catch((error) => {
+        console.error('Playback failed:', error);
         setAutoplayBlocked(true);
       });
     }
 
-    // Event handlers
-    audio.addEventListener('play', () => setIsPlaying(true));
-    audio.addEventListener('pause', () => setIsPlaying(false));
-    audio.addEventListener('ended', () => {
-      if (!defaults.loop && currentTrackIndex < tracks.length - 1) {
-        setCurrentTrackIndex(currentTrackIndex + 1);
-      }
-    });
-    audio.addEventListener('error', () => {
-      setAutoplayBlocked(true);
-      setIsPlaying(false);
-    });
-
+    // Cleanup function
     return () => {
-      audio.pause();
-      audioRef.current = null;
+      if (audioRef.current) {
+        audioRef.current.removeEventListener('play', handlePlay);
+        audioRef.current.removeEventListener('pause', handlePause);
+        audioRef.current.removeEventListener('ended', handleEnded);
+        audioRef.current.removeEventListener('error', handleError);
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
     };
-  }, [currentTrackIndex, defaults.loop, hasUserInteracted, defaults.autoplay, volume, isMuted, tracks.length]);
+  }, [currentTrackIndex, defaults.loop, hasUserInteracted, defaults.autoplay, volume, isMuted, tracks, isInitialized]);
 
   // Update volume
   useEffect(() => {

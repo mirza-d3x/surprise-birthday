@@ -29,13 +29,13 @@ export function useScheduledSounds(
   opts?: { autoplayAllowed?: boolean }
 ): ScheduledSoundsResult {
   const [nextPlayTime, setNextPlayTime] = useState<number | null>(null);
-  const [lastPlayTime, setLastPlayTime] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState<Error | undefined>();
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastPlayTimeRef = useRef<number | null>(null);
+  const schedulingRef = useRef<boolean>(false);
 
   // Compute next midnight in the configured timezone
   const computeNextMidnight = useCallback((now: number, timezone: string): number | null => {
@@ -85,7 +85,7 @@ export function useScheduledSounds(
 
       // Set up audio attributes for autoplay compliance
       audio.muted = !opts?.autoplayAllowed;
-      audio.playsInline = true;
+      (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
 
       // Handle playback
       const playPromise = audio.play();
@@ -101,7 +101,6 @@ export function useScheduledSounds(
 
         const playTime = nowFn();
         lastPlayTimeRef.current = playTime;
-        setLastPlayTime(playTime);
 
         // Log successful playback
         await logPlaybackAttempt({
@@ -178,77 +177,133 @@ export function useScheduledSounds(
       return;
     }
 
+    let isMounted = true;
+
     const scheduleNextPlay = () => {
-      const now = nowFn();
-      
-      // Check if we're past the end date
-      if (now > config.endDate) {
-        setNextPlayTime(null);
+      // Prevent infinite loops
+      if (schedulingRef.current || !isMounted) {
         return;
       }
+      schedulingRef.current = true;
 
-      // Check for missed playback
-      if (config.allowMissedPlayback && lastPlayTimeRef.current) {
-        const lastMidnight = DateTime.fromMillis(lastPlayTimeRef.current, { zone: config.timezone })
-          .startOf('day');
-        const nowDt = DateTime.fromMillis(now, { zone: config.timezone });
-        const todayMidnight = nowDt.startOf('day');
+      try {
+        const now = nowFn();
         
-        // If we missed a midnight and we're still within the date range
-        if (lastMidnight < todayMidnight && now >= config.startDate && now <= config.endDate) {
-          // Try to play the missed midnight sound
-          playSound(false).catch(console.error);
+        // Check if we're past the end date
+        if (now > config.endDate) {
+          if (isMounted) {
+            setNextPlayTime(null);
+          }
+          schedulingRef.current = false;
+          return;
         }
-      }
 
-      // Compute next midnight
-      const nextMidnight = computeNextMidnight(now, config.timezone);
-      
-      if (!nextMidnight) {
-        setNextPlayTime(null);
-        return;
-      }
-
-      // Check if next midnight is within the allowed range
-      if (nextMidnight > config.endDate) {
-        setNextPlayTime(null);
-        return;
-      }
-
-      setNextPlayTime(nextMidnight);
-
-      // Schedule playback
-      const delay = nextMidnight - now;
-      
-      if (delay > 0 && delay < 24 * 60 * 60 * 1000) { // Within 24 hours
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current);
+        // Check for missed playback (only once per day)
+        if (config.allowMissedPlayback && lastPlayTimeRef.current) {
+          const lastMidnight = DateTime.fromMillis(lastPlayTimeRef.current, { zone: config.timezone })
+            .startOf('day');
+          const nowDt = DateTime.fromMillis(now, { zone: config.timezone });
+          const todayMidnight = nowDt.startOf('day');
+          
+          // If we missed a midnight and we're still within the date range
+          if (lastMidnight < todayMidnight && now >= config.startDate && now <= config.endDate) {
+            // Try to play the missed midnight sound (only once)
+            playSound(false).catch(console.error);
+          }
         }
+
+        // Compute next midnight
+        const nextMidnight = computeNextMidnight(now, config.timezone);
         
-        timeoutRef.current = setTimeout(() => {
-          playSound(false).catch(console.error);
-          // Reschedule for next day
-          setTimeout(scheduleNextPlay, 1000);
-        }, delay);
-      } else {
-        // Too far in the future, reschedule check
-        setTimeout(scheduleNextPlay, 60 * 60 * 1000); // Check again in 1 hour
+        if (!nextMidnight) {
+          if (isMounted) {
+            setNextPlayTime(null);
+          }
+          schedulingRef.current = false;
+          return;
+        }
+
+        // Check if next midnight is within the allowed range
+        if (nextMidnight > config.endDate) {
+          if (isMounted) {
+            setNextPlayTime(null);
+          }
+          schedulingRef.current = false;
+          return;
+        }
+
+        // Only update state if value changed to prevent infinite loops
+        if (isMounted) {
+          setNextPlayTime((prev) => {
+            if (prev === nextMidnight) {
+              schedulingRef.current = false;
+              return prev;
+            }
+            return nextMidnight;
+          });
+        }
+
+        // Schedule playback
+        const delay = nextMidnight - now;
+        
+        if (delay > 0 && delay < 24 * 60 * 60 * 1000) { // Within 24 hours
+          if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
+          }
+          
+          timeoutRef.current = setTimeout(() => {
+            if (isMounted) {
+              playSound(false).catch(console.error);
+              // Reschedule for next day (with delay to prevent immediate recursion)
+              setTimeout(() => {
+                schedulingRef.current = false;
+                if (isMounted) {
+                  scheduleNextPlay();
+                }
+              }, 2000);
+            }
+          }, delay);
+        } else {
+          // Too far in the future, reschedule check
+          setTimeout(() => {
+            schedulingRef.current = false;
+            if (isMounted) {
+              scheduleNextPlay();
+            }
+          }, 60 * 60 * 1000); // Check again in 1 hour
+        }
+      } catch (error) {
+        console.error('Error in scheduleNextPlay:', error);
+        schedulingRef.current = false;
       }
     };
 
-    scheduleNextPlay();
+    // Initial schedule with a small delay to prevent immediate execution
+    const initialTimeout = setTimeout(() => {
+      if (isMounted) {
+        scheduleNextPlay();
+      }
+    }, 100);
 
     // Re-check every hour to account for clock drift
-    const checkInterval = setInterval(scheduleNextPlay, 60 * 60 * 1000);
+    const checkInterval = setInterval(() => {
+      if (isMounted && !schedulingRef.current) {
+        scheduleNextPlay();
+      }
+    }, 60 * 60 * 1000);
 
     return () => {
+      isMounted = false;
+      clearTimeout(initialTimeout);
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
       clearInterval(checkInterval);
       stopSound();
+      schedulingRef.current = false;
     };
-  }, [config, nowFn, computeNextMidnight, playSound, stopSound]);
+  }, [config?.enabled, config?.sound?.url, config?.timezone, config?.startDate, config?.endDate, config?.allowMissedPlayback, nowFn, computeNextMidnight, playSound, stopSound]);
 
   return {
     nextPlayTime,

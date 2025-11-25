@@ -42,7 +42,9 @@ export interface GreetingData {
   targetTimezone: string; // IANA timezone
   timezoneNotes?: string;
   images: MediaFile[];
+  imagesEnabled: boolean;
   video: MediaFile | null;
+  videoEnabled: boolean;
   backgroundMusic: BackgroundMusicTrack[];
   backgroundDefaults: BackgroundDefaults;
   midnightSound: MidnightSound | null;
@@ -55,6 +57,11 @@ export interface GreetingData {
   theme: Theme;
   reveal: boolean;
   rotationIntervalMs: number;
+  wishesEnabled: boolean;
+  unlockTimestamp?: number; // unix ms - when gift unlocks
+  unlockTimezone?: string; // IANA timezone
+  correctPIN?: string; // The correct 6-digit PIN set by admin
+  unlockImages?: MediaFile[]; // Images to display when gift is unlocked
   updatedAt: Timestamp;
 }
 
